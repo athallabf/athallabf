@@ -126,7 +126,7 @@ cards.queries = card(564, 492, SKY, () => {
 	const left = range(steps + 1, (i) => num(17 + loose.filter((d) => d.at > start + ((end - start) * i) / steps).length)).with(0, "1,759").with(steps, "17");
 	return big("1,759", L, 100, 92) + lines(["queries to add one intern to", "an HR system"], 236, 66, 21) + dots(all, 2.9, GONE) + falling +
 		'<rect y="392" width="552" height="88" fill="' + SKY + '"/>' + survivors +
-		roll(left, start, end, T, 368, 454, 64, { anchor: "end" }) + text("after my rewrite", 380, 445, 21);
+		roll(left, start, end, T, 368, 454, 64, { anchor: "end" }) + lines(["after my rewrite,", "99% fewer"], 380, 428, 21);
 });
 
 cards.cpu = card(282, 492, INK, () => {
@@ -155,11 +155,11 @@ cards.db = card(423, 352, CONCRETE, () => {
 	const points = grid(540, 36, 9.97, L, 132);
 	const rows = range(13, (r) => points.slice(Math.max(82, 72 + r * 36), 108 + r * 36)).filter((r) => r.length);
 	const removed = rows.map((row, i) => dots(row, 3.7, INK, 'class="' + animate("0%," + pct(1.4 + (rows.length - i) * 0.14, T) + "{opacity:1}" + pct(1.41 + (rows.length - i) * 0.14, T) + ",96%{opacity:0}100%{opacity:1}", T + "s step-end infinite both") + ' off"')).join("");
-	return roll(between(540, 82, 24, num), 1.4, 3.4, T, L, 116, 110) + lines(["database queries,", "down from 540"], 190, 78, 21) +
+	return roll(between(0, 85, 24, (v) => Math.round(v) + "%"), 1.4, 3.4, T, L, 112, 100) + lines(["fewer database", "queries, 540 to 82"], 206, 78, 21) +
 		dots(points.slice(82), 3.7, GONE) + removed + dots(points.slice(0, 82), 3.7, ORANGE) + text("Same HR system", L, 309, 20);
 });
 
-cards["page-weight"] = card(846, 372, ORANGE, () => {
+cards["page-weight"] = card(846, 332, ORANGE, () => {
 	// One dot is 0.1 MB. The whole field squeezes into the nine dots that are left.
 	const T = 11, rnd = random(286);
 	const all = grid(286, 52, 15.04, L, 150);
@@ -171,8 +171,8 @@ cards["page-weight"] = card(846, 372, ORANGE, () => {
 		const cls = animate("0%," + pct(at, T) + "{opacity:1;transform:none;animation-timing-function:cubic-bezier(.6,0,.85,.4)}" + pct(at + 0.75, T) + "{opacity:1;transform:scale(.02)}" + pct(at + 0.76, T) + ",96%{opacity:0;transform:none}100%{opacity:1}", T + "s linear infinite both");
 		return dots(points, 5.6, INK, 'class="off ' + cls + '" style="transform-origin:' + n2(tx) + "px " + n2(ty) + 'px"');
 	}).join("");
-	return roll(between(28.6, 0.9, 27, (v) => v.toFixed(1) + " MB"), 1.9, 4, T, L, 116, 110) + lines(["to open one program page at", "Arkalearn, down from 28.6 MB"], 380, 70, 21) +
-		dots(all, 5.6, GONE) + squeeze + dots(rest, 9, WHITE, 'class="' + animate("0%," + pct(2, T) + "{opacity:0}" + pct(2.4, T) + ",96%{opacity:1}100%{opacity:0}", T + "s linear infinite both") + '"') + text("One dot is 0.1 MB", 808, 282, 20, { anchor: "end" }) + text("Lab measurements with Lighthouse, mobile, November and December 2026", L, 328, 20);
+	return roll(between(28.6, 0.9, 27, (v) => v.toFixed(1) + " MB"), 1.9, 4, T, L, 116, 110) + lines(["to open one program page on", "arkalearn.com, down from 28.6 MB"], 380, 70, 21) +
+		dots(all, 5.6, GONE) + squeeze + dots(rest, 9, WHITE, 'class="' + animate("0%," + pct(2, T) + "{opacity:0}" + pct(2.4, T) + ",96%{opacity:1}100%{opacity:0}", T + "s linear infinite both") + '"') + text("One dot is 0.1 MB", 808, 282, 20, { anchor: "end" });
 });
 
 cards["test-db"] = card(846, 330, INK, () => {
@@ -425,11 +425,11 @@ const site = "https://athalla.cv", profile = "https://github.com/athallabf", lin
 const { prs } = stats;
 const layout = [
 	["hero", 100, "Athalla Barka Fadhil: I make numbers go down. DevOps and backend engineer in Surabaya.", site],
-	["queries", 66.66, "Adding one intern to an HR system: 1,759 queries, 17 after my rewrite", site],
+	["queries", 66.66, "Adding one intern to an HR system: 1,759 queries, 17 after my rewrite, 99% fewer", site],
 	["cpu", 33.33, "CPU for monitoring at Arkalearn: 53% to 3.29%", site],
-	["page-weight", 100, "Opening one program page at Arkalearn: 28.6 MB to 0.9 MB", "https://www.arkalearn.com/kerja-ke-rusia"],
+	["page-weight", 100, "Opening one program page on arkalearn.com: 28.6 MB to 0.9 MB", "https://arkalearn.com"],
 	["page-load", 50, "HR system page load at PT Avia Avian: 3.75 s to 1.31 s", site],
-	["db", 50, "Database queries on the same HR system: 540 to 82", site],
+	["db", 50, "85% fewer database queries on the same HR system, 540 to 82", site],
 	["test-db", 100, "A fresh test database at Moria Fund: 121 s to 26 s, without replaying 182 migrations", "https://moriafund.com"],
 	["total", 50, num(stats.total) + " contributions since " + stats.years[0][0], profile],
 	["streak", 50, "Longest streak: " + stats.streak + " days", profile],
