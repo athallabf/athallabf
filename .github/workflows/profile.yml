@@ -1,0 +1,34 @@
+name: refresh profile cards
+
+on:
+  schedule:
+    - cron: "17 20 * * *" # 03:17 in Surabaya
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch numbers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
+        run: node profile/fetch.mjs
+      - name: Draw cards
+        run: node profile/build.mjs
+      - name: Commit if something changed
+        run: |
+          git add README.md assets profile/data
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh profile cards"
+          git push
