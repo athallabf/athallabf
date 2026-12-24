@@ -66,7 +66,7 @@ cards.hero = card(846, 384, ORANGE, () => {
 	return text("Athalla Barka Fadhil", L, 46, 22, { font: "bold" }) + text("athalla.cv", 808, 46, 22, { font: "bold", anchor: "end" }) +
 		big("I make numbers", 24, 183, 132) + big("go", 24, 309, 132) +
 		'<clipPath id="d"><rect x="150" y="196" width="310" height="180"/></clipPath><g clip-path="url(#d)">' + big("down", 172, 309, 132, { cls: drop }) + "</g>" +
-		lines(["DevOps and backend engineer in", "Surabaya. I cut load times, query", "counts and open ports, then keep", "the servers running."], 474, 232, 21);
+		lines(["DevOps and backend engineer in", "Surabaya. I cut load times, query", "counts and CPU usage, then keep", "the servers running."], 474, 232, 21);
 });
 
 cards.queries = card(564, 492, SKY, () => {
@@ -81,7 +81,7 @@ cards.queries = card(564, 492, SKY, () => {
 	}).join("");
 	return big("1,759", L, 100, 92) + lines(["queries to add one intern to", "an HR system"], 236, 66, 21) + dots(all, 2.9, GONE) + falling +
 		'<rect y="392" width="552" height="88" fill="' + SKY + '"/>' + dots(grid(17, 17, 11.8, L, 424), 5, ORANGE) +
-		roll(between(1759, 17, 26, num), 1.8, 4.6, T, 380, 454, 64, { anchor: "end" }) + text("after my rewrite", 392, 445, 21);
+		roll(between(1759, 17, 26, num), 1.8, 4.6, T, 368, 454, 64, { anchor: "end" }) + text("after my rewrite", 380, 445, 21);
 });
 
 cards.cpu = card(282, 492, INK, () => {
@@ -112,6 +112,16 @@ cards.db = card(423, 352, CONCRETE, () => {
 	const removed = rows.map((row, i) => dots(row, 3.7, INK, 'class="' + animate("0%," + pct(1.4 + (rows.length - i) * 0.14, T) + "{opacity:1}" + pct(1.41 + (rows.length - i) * 0.14, T) + ",96%{opacity:0}100%{opacity:1}", T + "s step-end infinite both") + ' off"')).join("");
 	return roll(between(540, 82, 24, num), 1.4, 3.4, T, L, 116, 110) + lines(["database queries,", "down from 540"], 190, 78, 21) +
 		dots(points.slice(82), 3.7, GONE) + removed + dots(points.slice(0, 82), 3.7, ORANGE) + text("Same HR system", L, 309, 20);
+});
+
+cards["test-db"] = card(846, 330, INK, () => {
+	// One dot is one second. Both rows run together at ten times real speed.
+	const T = 16, pitch = 12.8;
+	const row = (seconds, y, color) => grid(seconds, 61, pitch, L, y).map((p, i) => dots([p], 5, color, 'class="' + animate("0%{opacity:0}" + pct(0.4 + (i + 1) * 0.1, T) + ",98%{opacity:1}100%{opacity:0}", T + "s step-end infinite both") + '"')).join("");
+	return roll(range(27, (i) => i + " s"), 0.4, 3, T, L, 116, 110, { fill: ORANGE }) + lines(["for a fresh test database at Moria Fund, down from 121 s.", "It used to replay 182 migrations on every start."], 220, 78, 21, { fill: ONINK }) +
+		text("Now", L, 166, 20, { fill: CONCRETE, font: "bold" }) + dots(grid(26, 61, pitch, L, 178), 5, "#30393D") + row(26, 178, ORANGE) +
+		text("Before", L, 226, 20, { fill: CONCRETE, font: "bold" }) + dots(grid(121, 61, pitch, L, 238), 5, "#30393D") + row(121, 238, CONCRETE) +
+		text("One dot is one second", 808, 292, 20, { fill: ONINK, anchor: "end" });
 });
 
 const drawOnce = (i, gap = 0.05) => 'class="' + animate("0%{opacity:0}100%{opacity:1}", "1ms linear " + n2(0.3 + i * gap) + "s 1 both") + '"';
@@ -322,9 +332,13 @@ cards["work-moria-fund"] = work(YELLOW, "Moria Fund", "moriafund.com", ["Product
 	return '<path d="M40 57h331" stroke="' + INK + '" stroke-width="4"/>' + dots([...stops, 371].map((x) => [x, 57]), 14, INK) + '<g class="' + parcel + '"><circle cx="40" cy="57" r="9" fill="' + ORANGE + '"/></g>' +
 		text("Push", L, 104, 20) + text("Checks", 288, 104, 20, { anchor: "middle" }) + text("Live", 385, 104, 20, { anchor: "end" });
 });
-cards["work-arkalearn"] = work(SKY, "Arkalearn", "arkalearn.com", ["15+ public ports closed. Server access", "moved behind Tailscale."], () => {
-	const T = 9;
-	return grid(15, 8, 46, 18, 28).map(([x, y], i) => '<circle cx="' + x + '" cy="' + y + '" r="15" fill="none" stroke="' + INK + '" stroke-width="3"/>' + dots([[x, y]], 9, ORANGE, 'class="off ' + animate("0%," + pct(1 + i * 0.16, T) + "{opacity:1}" + pct(1.01 + i * 0.16, T) + ",97%{opacity:0}100%{opacity:1}", T + "s step-end infinite both") + '"')).join("");
+cards["work-arkalearn"] = work(SKY, "Arkalearn", "arkalearn.com", ["Compressed database backups, sent to", "object storage on a schedule."], () => {
+	const T = 6;
+	// A wide block of data shrinks into a small one and moves to the shelf beside the earlier ones.
+	const pack = animate("0%,12%{transform:none}38%{transform:scale(.36)}70%,96%{transform:translate(217.5px,15.4px) scale(.36)}100%{transform:none}", T + "s cubic-bezier(.77,0,.18,1) infinite both");
+	const block = grid(36, 9, 21, 0, 0);
+	const shelf = range(2, (i) => dots(block.map(([x, y]) => [289.6 + x * 0.36, 30 + i * 42 + y * 0.36]), 2.9, INK)).join("");
+	return '<path d="M264 28v128" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' + shelf + '<g class="' + pack + '" style="transform-origin:98px 126px">' + dots(block.map(([x, y]) => [L + x, 50 + y]), 8, ORANGE) + "</g>";
 });
 cards["work-bem-its"] = work(ORANGE, "BEM ITS", "bem-its.com", ["Private campus server, reachable", "through Cloudflare Tunnel."], () => {
 	const flow = animate("0%{transform:none}100%{transform:translateX(35px)}", "900ms linear infinite");
@@ -355,6 +369,7 @@ const layout = [
 	["cpu", 33.33, "CPU for monitoring at Arkalearn: 53% to 3.29%", site],
 	["page-load", 50, "HR system page load at PT Avia Avian: 3.75 s to 1.31 s", site],
 	["db", 50, "Database queries on the same HR system: 540 to 82", site],
+	["test-db", 100, "A fresh test database at Moria Fund: 121 s to 26 s, without replaying 182 migrations", "https://moriafund.com"],
 	["total", 50, num(stats.total) + " contributions since " + stats.years[0][0], profile],
 	["streak", 50, "Longest streak: " + stats.streak + " days", profile],
 	["languages", 100, "Languages: " + stats.languages.map(([n, s]) => n + " " + Math.round(s * 100) + "%").join(", "), profile + "?tab=repositories"],
@@ -364,7 +379,7 @@ const layout = [
 	["snake", 100, "A snake eats the contribution grid while the counter goes down to zero", profile],
 	["timeline", 100, "Twelve roles since October 2023. Current: Moria Fund, Arkalearn, Smart City Lab", linkedin],
 	["work-moria-fund", 50, "Moria Fund: production, staging, dev and demo for a live mutual fund platform", "https://moriafund.com"],
-	["work-arkalearn", 50, "Arkalearn: 15+ public ports closed, server access behind Tailscale", "https://arkalearn.com"],
+	["work-arkalearn", 50, "Arkalearn: compressed database backups, sent to object storage on a schedule", "https://arkalearn.com"],
 	["work-bem-its", 50, "BEM ITS: private campus server, reachable through Cloudflare Tunnel", "https://bem-its.com"],
 	["work-smart-city-lab", 50, "Smart City Lab, ITS Surabaya: GNS3 on PostgreSQL for 124 students", site],
 	["tools", 100, "Tools: AWS, GCP, Docker, Terraform, GitHub Actions, Linux, Nginx, Cloudflare, Git, Grafana, Prometheus, NestJS, Go, Laravel, TypeScript, PostgreSQL, MySQL, Redis", site],
