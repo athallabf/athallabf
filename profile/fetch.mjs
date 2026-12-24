@@ -9,14 +9,24 @@ const full = Boolean(process.env.PROFILE_TOKEN);
 const token = process.env.PROFILE_TOKEN || process.env.GH_TOKEN;
 
 async function gql(query) {
-	const res = await fetch("https://api.github.com/graphql", {
-		method: "POST",
-		headers: { authorization: `bearer ${token}`, "content-type": "application/json", "user-agent": "profile-cards" },
-		body: JSON.stringify({ query }),
-	});
-	const body = await res.json();
-	if (!res.ok || body.errors) throw new Error(JSON.stringify(body.errors ?? body));
-	return body.data.user;
+	for (let attempt = 1; ; attempt++) {
+		const res = await fetch("https://api.github.com/graphql", {
+			method: "POST",
+			headers: { authorization: `bearer ${token}`, "content-type": "application/json", "user-agent": "profile-cards" },
+			body: JSON.stringify({ query }),
+		});
+		// GitHub answers a query that takes too long with a 5xx, often as an HTML page.
+		if (res.status >= 500 && attempt < 5) {
+			console.log(`GitHub answered ${res.status}, attempt ${attempt}. Trying again.`);
+			await new Promise((done) => setTimeout(done, attempt * 4000));
+			continue;
+		}
+		const answer = await res.text();
+		if (!res.ok) throw new Error(`GitHub answered ${res.status}: ${answer.slice(0, 200)}`);
+		const body = JSON.parse(answer);
+		if (body.errors) throw new Error(JSON.stringify(body.errors));
+		return body.data.user;
+	}
 }
 
 const old = JSON.parse(await readFile(FILE, "utf8").catch(() => "{}"));
@@ -60,15 +70,21 @@ const stats = {
 if (full || !old.prs) {
 	// Each repo's language mix counts as much as the commits made to it, so vendored code cannot win on size.
 	const since = new Date(Date.now() - 365 * 864e5).toISOString();
-	const { repositoriesContributedTo } = await gql(`{user(login:"${LOGIN}"){repositoriesContributedTo(first:100,includeUserRepositories:true,contributionTypes:[COMMIT]){nodes{
-		isFork
-		languages(first:10,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}
-		defaultBranchRef{target{... on Commit{history(author:{id:"${user.id}"},since:"${since}"){totalCount}}}}
-	}}}}`);
+	const repositories = [];
+	let after = "";
+	do {
+		const { repositoriesContributedTo: page } = await gql(`{user(login:"${LOGIN}"){repositoriesContributedTo(first:20${after},includeUserRepositories:true,contributionTypes:[COMMIT]){pageInfo{hasNextPage endCursor} nodes{
+			isFork
+			languages(first:10,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}
+			defaultBranchRef{target{... on Commit{history(author:{id:"${user.id}"},since:"${since}"){totalCount}}}}
+		}}}}`);
+		repositories.push(...page.nodes);
+		after = page.pageInfo.hasNextPage ? `,after:"${page.pageInfo.endCursor}"` : "";
+	} while (after);
 	const share = {};
 	let commits = 0;
 	let repos = 0;
-	for (const repository of repositoriesContributedTo.nodes) {
+	for (const repository of repositories) {
 		const mine = repository.defaultBranchRef?.target.history?.totalCount ?? 0;
 		if (repository.isFork || !mine) continue;
 		const edges = repository.languages.edges;
