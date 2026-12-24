@@ -195,9 +195,9 @@ cards.total = card(423, 372, ORANGE, () => {
 	const columns = stats.years.map(([year, count], i) => {
 		const x = L + i * width;
 		const rows = range(Math.ceil(count / per / cols), (r) => range(Math.min(cols, Math.round(count / per) - r * cols), (c) => [x + 5 + c * pitch, 306 - r * pitch]));
-		return rows.map((row, r) => dots(row, 4.3, INK, drawIn(14, i * 4 + r, 0.07))).join("") + text(String(year), x, 340, 20, { font: "bold" });
+		return rows.map((row, r) => dots(row, 4.3, INK, drawIn(7, i * 4 + r, 0.07))).join("") + text(String(year), x, 340, 20, { font: "bold" });
 	}).join("");
-	return roll(between(0, stats.total, 28, num), 0.2, 2, 14, L, 100, 92) + lines(["contributions since", stats.years[0][0] + ", 25 per dot"], 222, 66, 19) + columns;
+	return roll(between(0, stats.total, 28, num), 0.2, 2, 7, L, 100, 92) + lines(["contributions since", stats.years[0][0] + ", 25 per dot"], 222, 66, 19) + columns;
 });
 
 cards.streak = card(423, 372, SKY, () => {
@@ -209,9 +209,9 @@ cards.streak = card(423, 372, SKY, () => {
 	const columns = stats.weekdays.map((count, d) => {
 		const x = L + d * 52;
 		const amount = Math.round(count / unit);
-		return range(Math.ceil(amount / 4), (r) => dots(range(Math.min(4, amount - r * 4), (c) => [x + 5 + c * pitch, 302 - r * pitch]), 4.5, d === top ? ORANGE : INK, drawIn(17, d * 2 + r, 0.07))).join("") + text(names[d], x + 22, 340, 20, { font: "bold", anchor: "middle" });
+		return range(Math.ceil(amount / 4), (r) => dots(range(Math.min(4, amount - r * 4), (c) => [x + 5 + c * pitch, 302 - r * pitch]), 4.5, d === top ? ORANGE : INK, drawIn(8, d * 2 + r, 0.07))).join("") + text(names[d], x + 22, 340, 20, { font: "bold", anchor: "middle" });
 	}).join("");
-	return roll(range(stats.streak + 1, String), 0.2, 1.6, 17, L, 100, 92) + lines(["days in a row, my longest", "streak. Busiest: " + full[top]], 122, 66, 21) + columns;
+	return roll(range(stats.streak + 1, String), 0.2, 1.6, 8, L, 100, 92) + lines(["days in a row, my longest", "streak. Busiest: " + full[top]], 122, 66, 21) + columns;
 });
 
 cards.languages = card(846, 292, YELLOW, () => {
@@ -221,7 +221,7 @@ cards.languages = card(846, 292, YELLOW, () => {
 	const other = Math.max(0, 100 - shares.reduce((a, b) => a + b, 0));
 	const points = grid(100, 50, 15.64, L, 150);
 	let at = 0;
-	const parts = [...shares.map((s, i) => [s, colors[i]]), [other, GONE]].map(([s, color]) => points.slice(at, (at += s)).map((p, i) => dots([p], 6.4, color, drawIn(15.5, at - s + i, 0.015))).join("")).join("");
+	const parts = [...shares.map((s, i) => [s, colors[i]]), [other, GONE]].map(([s, color]) => points.slice(at, (at += s)).map((p, i) => dots([p], 6.4, color, drawIn(7.5, at - s + i, 0.015))).join("")).join("");
 	let x = L;
 	const legend = list.map(([name], i) => {
 		const label = name + " " + shares[i] + "%";
@@ -238,7 +238,7 @@ cards.contributions = card(846, 476, INK, () => {
 	const max = Math.max(...totals), best = totals.indexOf(max);
 	const pitch = 782 / totals.length;
 	const d = Math.min(3.3, 222 / Math.ceil(max / 4));
-	const bars = totals.map((n, w) => dots(range(n, (i) => [L + 2 + w * pitch + (i % 4) * d, 400 - Math.floor(i / 4) * d]), 1.35, w === best ? ORANGE : CONCRETE, 'class="' + animate("0%," + pct(0.2 + w * 0.035, 19) + "{transform:translateY(240px);animation-timing-function:cubic-bezier(.23,1,.32,1)}" + pct(1.1 + w * 0.035, 19) + ",98%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.6)}100%{transform:translateY(240px)}", "19s linear infinite both") + '"')).join("");
+	const bars = totals.map((n, w) => dots(range(n, (i) => [L + 2 + w * pitch + (i % 4) * d, 400 - Math.floor(i / 4) * d]), 1.35, w === best ? ORANGE : CONCRETE, 'class="' + animate("0%," + pct(0.2 + w * 0.035, 9) + "{transform:translateY(240px);animation-timing-function:cubic-bezier(.23,1,.32,1)}" + pct(1.1 + w * 0.035, 9) + ",98%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.6)}100%{transform:translateY(240px)}", "9s linear infinite both") + '"')).join("");
 	let previous = "";
 	const months = stats.weeks.map((w, i) => {
 		const m = new Date(w.start).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
@@ -257,16 +257,16 @@ cards["pull-requests"] = card(564, 340, ORANGE, () => {
 	const cols = Math.ceil(Math.sqrt((total * 500) / 164));
 	const pitch = 500 / cols;
 	const points = grid(total, cols, pitch, L, 136);
-	const rows = range(Math.ceil(merged / cols), (r) => dots(points.slice(r * cols, Math.min(merged, (r + 1) * cols)), pitch * 0.38, INK, drawIn(16, r, 0.12))).join("");
+	const rows = range(Math.ceil(merged / cols), (r) => dots(points.slice(r * cols, Math.min(merged, (r + 1) * cols)), pitch * 0.38, INK, drawIn(8, r, 0.12))).join("");
 	const closed = points.slice(merged + open).map(([x, y]) => '<circle cx="' + n2(x) + '" cy="' + n2(y) + '" r="' + n2(pitch * 0.31) + '" fill="none" stroke="' + INK + '" stroke-width="1.5"/>').join("");
-	return roll(between(0, merged, 24, num), 0.2, 1.9, 16, L, 100, 92) + lines(["of " + num(total) + " pull requests merged.", open + " are open, " + (total - merged - open) + " closed."], 176, 66, 21) + rows + dots(points.slice(merged, merged + open), pitch * 0.38, WHITE) + closed;
+	return roll(between(0, merged, 24, num), 0.2, 1.9, 8, L, 100, 92) + lines(["of " + num(total) + " pull requests merged.", open + " are open, " + (total - merged - open) + " closed."], 176, 66, 21) + rows + dots(points.slice(merged, merged + open), pitch * 0.38, WHITE) + closed;
 });
 
 cards.private = card(282, 340, CONCRETE, () => {
 	const share = Math.round(stats.privateShare * 100);
 	const points = grid(100, 20, 10.9, L, 194);
-	return roll(between(0, share, 20, (v) => Math.round(v) + "%"), 0.2, 1.6, 18.5, L, 100, 92) + lines(["of contributions are in", "private repos"], L, 138, 20) +
-		points.slice(0, share).map((p, i) => dots([p], 4.2, INK, drawIn(18.5, i, 0.014))).join("") + dots(points.slice(share), 4.2, ORANGE) + text("One dot is 1%", L, 290, 20);
+	return roll(between(0, share, 20, (v) => Math.round(v) + "%"), 0.2, 1.6, 8.5, L, 100, 92) + lines(["of contributions are in", "private repos"], L, 138, 20) +
+		points.slice(0, share).map((p, i) => dots([p], 4.2, INK, drawIn(8.5, i, 0.014))).join("") + dots(points.slice(share), 4.2, ORANGE) + text("One dot is 1%", L, 290, 20);
 });
 
 // ---------- snake ----------
@@ -416,7 +416,7 @@ const files = await Promise.all(icons.map((i) => readFile(here("icons/" + i + ".
 cards.tools = card(846, 308, INK, () => big("What I use to do it", L, 74, 60, { fill: CONCRETE }) + files.map((f, i) => '<image x="' + (L + (i % 9) * 89.25) + '" y="' + (104 + Math.floor(i / 9) * 88) + '" width="68" height="68" href="data:image/svg+xml;base64,' + f.toString("base64") + '"/>').join(""));
 
 cards.contact = card(846, 256, ORANGE, () => {
-	const drop = animate("0%{transform:translateY(-120px)}8%{transform:translateY(8px)}10%,100%{transform:none}", "11s cubic-bezier(.3,0,.4,1) infinite both");
+	const drop = animate("0%{transform:translateY(-120px)}8%{transform:translateY(8px)}10%,100%{transform:none}", "8s cubic-bezier(.3,0,.4,1) infinite both");
 	return big("Got a number", L, 105, 100) + big("that’s too", L, 200, 100) +
 		'<clipPath id="d"><rect y="112" width="834" height="132"/></clipPath><g clip-path="url(#d)">' + big("high?", 385.9, 200, 100, { cls: drop }) + "</g>";
 });
