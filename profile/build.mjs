@@ -35,13 +35,15 @@ const animate = (frames, rule) => {
 // Shows values one after another between start and end. The last one is what a still image shows.
 const roll = (values, start, end, total, x, y, size, o = {}) => {
 	const step = (end - start) / (values.length - 1);
+	// A tabular 1 sits in the middle of a wide slot, which would leave the number indented.
+	if (!o.anchor && values.at(-1).startsWith("1")) x = n2(x - size * 0.1);
 	return values.map((v, i) => {
 		const last = i === values.length - 1;
 		const from = i === 0 ? 0 : start + (i - 1) * step;
 		const to = start + i * step;
 		const frames = (from > 0 ? "0%{opacity:0}" : "") + pct(from, total) + "{opacity:1}" + (last ? "" : pct(to, total) + "{opacity:0}100%{opacity:0}");
 		const cls = animate(frames, total + "s step-end " + (o.once ? "1" : "infinite") + " both");
-		return big(v, x, y, size, { ...o, cls: cls + (last ? "" : " off") });
+		return big(v, x, y, size, { ...o, cls: cls + " t" + (last ? "" : " off") });
 	}).join("");
 };
 const between = (a, b, steps, format) => range(steps + 1, (i) => format(a + (b - a) * (1 - (1 - i / steps) ** 2)));
@@ -53,7 +55,7 @@ const card = (w, h, fill, draw) => {
 	const used = Object.keys(fonts).filter((f) => new RegExp('class="' + f + "\\b").test(body));
 	const faces = used.map((f) => '@font-face{font-family:"' + f + '";src:url(data:font/woff2;base64,' + fonts[f] + ') format("woff2")}.' + f + '{font-family:"' + f + '",' + (f === "display" ? '"Arial Narrow",' : "") + "sans-serif" + (f === "body" ? "" : ";font-weight:700") + "}").join("");
 	const edge = fill === INK ? ' stroke="#30393D"' : "";
-	return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '"><style>' + faces + ".off{opacity:0}" + css + "@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>" +
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '"><style>' + faces + ".off{opacity:0}.t{font-variant-numeric:tabular-nums}" + css + "@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>" +
 		'<clipPath id="c"><rect x="6" y="6" width="' + (w - 12) + '" height="' + (h - 12) + '" rx="28"/></clipPath><g clip-path="url(#c)"><rect x="6" y="6" width="' + (w - 12) + '" height="' + (h - 12) + '" rx="28" fill="' + fill + '"' + edge + '/><g transform="translate(6 6)">' + body + "</g></g></svg>\n";
 };
 
@@ -69,19 +71,62 @@ cards.hero = card(846, 384, ORANGE, () => {
 		lines(["DevOps and backend engineer in", "Surabaya. I cut load times, query", "counts and CPU usage, then keep", "the servers running."], 474, 232, 21);
 });
 
+// Same seed on every build, so the daily refresh does not redraw the scatter.
+const random = (seed) => () => {
+	seed = (seed + 0x6d2b79f5) | 0;
+	let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+	t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+	return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
 cards.queries = card(564, 492, SKY, () => {
-	const T = 12;
-	const all = grid(1759, 59, 8.47, L, 130);
-	// 48 loose groups, so the field crumbles instead of dropping as a block.
-	const groups = range(48, () => []);
-	all.forEach((p, i) => groups[(i * 31 + Math.floor(i / 59) * 7) % 48].push(p));
-	const falling = groups.map((g, i) => {
-		const t = 1.6 + ((i * 17) % 48) / 24;
-		return dots(g, 2.9, INK, 'class="' + animate("0%," + pct(t, T) + "{transform:none;opacity:1;animation-timing-function:cubic-bezier(.5,0,.9,.6)}" + pct(t + 0.9, T) + "{transform:translateY(420px);opacity:1}" + pct(t + 0.91, T) + ",96%{transform:none;opacity:0}100%{opacity:1}", T + "s linear infinite both") + '"');
+	const T = 13, COLS = 59;
+	const rnd = random(1759);
+	const all = grid(1759, COLS, 8.47, L, 130);
+	// Smooth noise: neighbours share a fate, but no two areas look alike.
+	const lattice = range(80, rnd);
+	const noise = (x, y) => {
+		const i = Math.floor(x), j = Math.floor(y), u = (x - i) ** 2 * (3 - 2 * (x - i)), v = (y - j) ** 2 * (3 - 2 * (y - j));
+		const at = (a, b) => lattice[(a + b * 9) % 80];
+		return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+	};
+	// The 17 that stay, picked so they do not touch.
+	const kept = [];
+	while (kept.length < 17) {
+		const p = all[Math.floor(rnd() * all.length)];
+		if (kept.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 52)) kept.push(p);
+	}
+	// The field gives way near the lower right first, then the break eats its way outward.
+	const loose = all.filter((p) => !kept.includes(p)).map((p) => {
+		const [x, y] = p;
+		const distance = Math.hypot((x - 395) / 500, (y - 330) / 330);
+		return { p, at: 1.5 + 2.9 * Math.min(1, Math.max(0, distance * 0.62 + noise(x / 62, y / 62) * 0.62 - 0.12)) + (rnd() + rnd() - 1) * 0.3 };
+	}).sort((a, b) => a.at - b.at);
+	const pieces = [];
+	for (let i = 0; i < loose.length; i += 39) {
+		// Three handfuls out of each moment, each with its own speed and drift.
+		const hands = [[], [], []];
+		loose.slice(i, i + 39).forEach((d) => hands[Math.floor(rnd() * 3)].push(d));
+		hands.filter((h) => h.length).forEach((h) => pieces.push({ dots: h.map((d) => d.p), at: h[0].at }));
+	}
+	const falling = pieces.map(({ dots: points, at }) => {
+		const time = 0.6 + rnd() * 0.55, drift = n2((rnd() - 0.5) * 70), back = 11.2 + rnd() * 1.3;
+		const cls = animate("0%," + pct(at, T) + "{opacity:1;transform:none;animation-timing-function:cubic-bezier(.45,0,.95,.55)}" + pct(at + time, T) + "{opacity:1;transform:translate(" + drift + "px,400px)}" + pct(at + time + 0.01, T) + "{opacity:0;transform:none}" + pct(back, T) + "{opacity:0}" + pct(back + 0.01, T) + ",100%{opacity:1;transform:none}", T + "s linear infinite both");
+		return dots(points, 2.9, INK, 'class="off ' + cls + '"');
 	}).join("");
+	// Left to right in the field stays left to right in the row, so the paths do not cross much.
+	const row = grid(17, 17, 11.8, L, 424);
+	const survivors = kept.sort((a, b) => a[0] - b[0]).map(([x, y], i) => {
+		const [tx, ty] = row[i], go = 5.3 + rnd() * 0.9;
+		const home = "transform:translate(" + n2(x - tx) + "px," + n2(y - ty) + "px)";
+		return dots([[tx, ty]], 5, ORANGE, 'class="' + animate("0%{" + home + " scale(.58);opacity:1;stroke:" + INK + "}" + pct(4.5, T) + "{" + home + " scale(.58);opacity:1;stroke:" + INK + "}" + pct(4.9, T) + "," + pct(go, T) + "{" + home + ";opacity:1;stroke:" + ORANGE + ";animation-timing-function:cubic-bezier(.6,0,.2,1)}" + pct(go + 0.9, T) + "," + pct(11.6, T) + "{transform:none;opacity:1;stroke:" + ORANGE + "}" + pct(11.61, T) + "{transform:none;opacity:0;stroke:" + ORANGE + "}" + pct(12.4, T) + "{" + home + " scale(.58);opacity:0;stroke:" + INK + "}" + pct(12.41, T) + ",100%{" + home + " scale(.58);opacity:1;stroke:" + INK + "}", T + "s linear infinite both") + '" style="transform-origin:' + n2(tx) + "px " + n2(ty) + 'px"');
+	}).join("");
+	// The counter reads what is really left at that moment.
+	const start = 1.5, end = 4.9, steps = 34;
+	const left = range(steps + 1, (i) => num(17 + loose.filter((d) => d.at > start + ((end - start) * i) / steps).length)).with(0, "1,759").with(steps, "17");
 	return big("1,759", L, 100, 92) + lines(["queries to add one intern to", "an HR system"], 236, 66, 21) + dots(all, 2.9, GONE) + falling +
-		'<rect y="392" width="552" height="88" fill="' + SKY + '"/>' + dots(grid(17, 17, 11.8, L, 424), 5, ORANGE) +
-		roll(between(1759, 17, 26, num), 1.8, 4.6, T, 368, 454, 64, { anchor: "end" }) + text("after my rewrite", 380, 445, 21);
+		'<rect y="392" width="552" height="88" fill="' + SKY + '"/>' + survivors +
+		roll(left, start, end, T, 368, 454, 64, { anchor: "end" }) + text("after my rewrite", 380, 445, 21);
 });
 
 cards.cpu = card(282, 492, INK, () => {
@@ -101,8 +146,8 @@ cards["page-load"] = card(423, 352, YELLOW, () => {
 		const cls = animate("0%{opacity:0}" + pct(t, T) + ",97%{opacity:1}100%{opacity:0}", T + "s step-end infinite both");
 		return dots([p], 9, i < 26 ? INK : "#C69A24", 'class="' + cls + '"');
 	}).join("");
-	return roll(range(27, (i) => Math.min(i * 0.05, 1.31).toFixed(2) + " s").with(26, "1.31 s"), 0.4, 1.71, T, L, 116, 110) +
-		lines(["page load, down", "from 3.75 s"], 238, 78, 21) + dots(points, 9, GONE) + lit + text("PT Avia Avian HR system", L, 303, 20);
+	return roll(range(27, (i) => Math.min(i * 0.05, 1.31).toFixed(2) + " s").with(26, "1.31 s"), 0.4, 1.71, T, L, 112, 92) +
+		lines(["page load, down", "from 3.75 s"], 244, 78, 21) + dots(points, 9, GONE) + lit + text("PT Avia Avian HR system", L, 303, 20);
 });
 
 cards.db = card(423, 352, CONCRETE, () => {
@@ -112,6 +157,22 @@ cards.db = card(423, 352, CONCRETE, () => {
 	const removed = rows.map((row, i) => dots(row, 3.7, INK, 'class="' + animate("0%," + pct(1.4 + (rows.length - i) * 0.14, T) + "{opacity:1}" + pct(1.41 + (rows.length - i) * 0.14, T) + ",96%{opacity:0}100%{opacity:1}", T + "s step-end infinite both") + ' off"')).join("");
 	return roll(between(540, 82, 24, num), 1.4, 3.4, T, L, 116, 110) + lines(["database queries,", "down from 540"], 190, 78, 21) +
 		dots(points.slice(82), 3.7, GONE) + removed + dots(points.slice(0, 82), 3.7, ORANGE) + text("Same HR system", L, 309, 20);
+});
+
+cards["page-weight"] = card(846, 372, ORANGE, () => {
+	// One dot is 0.1 MB. The whole field squeezes into the nine dots that are left.
+	const T = 11, rnd = random(286);
+	const all = grid(286, 52, 15.04, L, 150);
+	const rest = grid(9, 9, 24, L, 262);
+	const groups = range(44, () => []);
+	all.forEach((p) => groups[Math.min(43, Math.max(0, Math.floor(((p[0] - L) / 782) * 34 + rnd() * 10)))].push(p));
+	const squeeze = groups.map((points, i) => {
+		const at = 1.3 + (43 - i) * 0.045, [tx, ty] = rest[Math.min(8, Math.floor(i / 5))];
+		const cls = animate("0%," + pct(at, T) + "{opacity:1;transform:none;animation-timing-function:cubic-bezier(.6,0,.85,.4)}" + pct(at + 0.75, T) + "{opacity:1;transform:scale(.02)}" + pct(at + 0.76, T) + ",96%{opacity:0;transform:none}100%{opacity:1}", T + "s linear infinite both");
+		return dots(points, 5.6, INK, 'class="off ' + cls + '" style="transform-origin:' + n2(tx) + "px " + n2(ty) + 'px"');
+	}).join("");
+	return roll(between(28.6, 0.9, 27, (v) => v.toFixed(1) + " MB"), 1.9, 4, T, L, 116, 110) + lines(["to open one program page at", "Arkalearn, down from 28.6 MB"], 380, 70, 21) +
+		dots(all, 5.6, GONE) + squeeze + dots(rest, 9, WHITE, 'class="' + animate("0%," + pct(2, T) + "{opacity:0}" + pct(2.4, T) + ",96%{opacity:1}100%{opacity:0}", T + "s linear infinite both") + '"') + text("One dot is 0.1 MB", 808, 282, 20, { anchor: "end" }) + text("Lab measurements with Lighthouse, mobile, November and December 2026", L, 328, 20);
 });
 
 cards["test-db"] = card(846, 330, INK, () => {
@@ -332,13 +393,12 @@ cards["work-moria-fund"] = work(YELLOW, "Moria Fund", "moriafund.com", ["Product
 	return '<path d="M40 57h331" stroke="' + INK + '" stroke-width="4"/>' + dots([...stops, 371].map((x) => [x, 57]), 14, INK) + '<g class="' + parcel + '"><circle cx="40" cy="57" r="9" fill="' + ORANGE + '"/></g>' +
 		text("Push", L, 104, 20) + text("Checks", 288, 104, 20, { anchor: "middle" }) + text("Live", 385, 104, 20, { anchor: "end" });
 });
-cards["work-arkalearn"] = work(SKY, "Arkalearn", "arkalearn.com", ["Compressed database backups, sent to", "object storage on a schedule."], () => {
-	const T = 6;
-	// A wide block of data shrinks into a small one and moves to the shelf beside the earlier ones.
-	const pack = animate("0%,12%{transform:none}38%{transform:scale(.36)}70%,96%{transform:translate(217.5px,15.4px) scale(.36)}100%{transform:none}", T + "s cubic-bezier(.77,0,.18,1) infinite both");
-	const block = grid(36, 9, 21, 0, 0);
-	const shelf = range(2, (i) => dots(block.map(([x, y]) => [289.6 + x * 0.36, 30 + i * 42 + y * 0.36]), 2.9, INK)).join("");
-	return '<path d="M264 28v128" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>' + shelf + '<g class="' + pack + '" style="transform-origin:98px 126px">' + dots(block.map(([x, y]) => [L + x, 50 + y]), 8, ORANGE) + "</g>";
+cards["work-arkalearn"] = work(SKY, "Arkalearn", "arkalearn.com", ["Course page Lighthouse score, 41 to 99,", "since the server renders it."], () => {
+	const T = 9;
+	// Half a dial with 50 dots, two points each.
+	const dial = range(50, (i) => [205.5 - 104 * Math.cos((Math.PI * (i + 0.5)) / 50), 134 - 104 * Math.sin((Math.PI * (i + 0.5)) / 50)]);
+	const climb = dial.slice(20, 49).map((p, i) => dots([p], 3, ORANGE, 'class="' + animate("0%," + pct(1.2 + 1.9 * (i / 28) ** 1.6, T) + "{opacity:0}" + pct(1.21 + 1.9 * (i / 28) ** 1.6, T) + ",97%{opacity:1}100%{opacity:0}", T + "s step-end infinite both") + '"')).join("");
+	return dots(dial, 3, GONE) + dots(dial.slice(0, 20), 3, ORANGE) + climb + roll(range(30, (i) => String(41 + 2 * i)), 1.2, 3.1, T, 205.5, 132, 74, { anchor: "middle" });
 });
 cards["work-bem-its"] = work(ORANGE, "BEM ITS", "bem-its.com", ["Private campus server, reachable", "through Cloudflare Tunnel."], () => {
 	const flow = animate("0%{transform:none}100%{transform:translateX(35px)}", "900ms linear infinite");
@@ -367,6 +427,7 @@ const layout = [
 	["hero", 100, "Athalla Barka Fadhil: I make numbers go down. DevOps and backend engineer in Surabaya.", site],
 	["queries", 66.66, "Adding one intern to an HR system: 1,759 queries, 17 after my rewrite", site],
 	["cpu", 33.33, "CPU for monitoring at Arkalearn: 53% to 3.29%", site],
+	["page-weight", 100, "Opening one program page at Arkalearn: 28.6 MB to 0.9 MB", "https://www.arkalearn.com/kerja-ke-rusia"],
 	["page-load", 50, "HR system page load at PT Avia Avian: 3.75 s to 1.31 s", site],
 	["db", 50, "Database queries on the same HR system: 540 to 82", site],
 	["test-db", 100, "A fresh test database at Moria Fund: 121 s to 26 s, without replaying 182 migrations", "https://moriafund.com"],
@@ -379,7 +440,7 @@ const layout = [
 	["snake", 100, "A snake eats the contribution grid while the counter goes down to zero", profile],
 	["timeline", 100, "Twelve roles since October 2023. Current: Moria Fund, Arkalearn, Smart City Lab", linkedin],
 	["work-moria-fund", 50, "Moria Fund: production, staging, dev and demo for a live mutual fund platform", "https://moriafund.com"],
-	["work-arkalearn", 50, "Arkalearn: compressed database backups, sent to object storage on a schedule", "https://arkalearn.com"],
+	["work-arkalearn", 50, "Arkalearn: Lighthouse score of the course page, 41 to 99, now rendered on the server", "https://arkalearn.com"],
 	["work-bem-its", 50, "BEM ITS: private campus server, reachable through Cloudflare Tunnel", "https://bem-its.com"],
 	["work-smart-city-lab", 50, "Smart City Lab, ITS Surabaya: GNS3 on PostgreSQL for 124 students", site],
 	["tools", 100, "Tools: AWS, GCP, Docker, Terraform, GitHub Actions, Linux, Nginx, Cloudflare, Git, Grafana, Prometheus, NestJS, Go, Laravel, TypeScript, PostgreSQL, MySQL, Redis", site],
